@@ -2,7 +2,7 @@ name: sync-tailscale-release
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "0 0 */28 * *"
   workflow_dispatch:
 
 permissions:
