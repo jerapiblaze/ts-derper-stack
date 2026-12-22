@@ -48,7 +48,7 @@ RUN set -eux; \
 
 WORKDIR /src/tailscale
 
-ENV CGO_ENABLED=0
+ENV CGO_ENABLED=0 GOTOOLCHAIN=auto
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
