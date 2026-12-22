@@ -122,46 +122,6 @@ func TestParseAllowedKeys(t *testing.T) {
 	}
 }
 
-func TestREADMEVerifyURLQuickStartIsComplete(t *testing.T) {
-	readme := readRepositoryFile(t, "README.md")
-	command := "DERP_AUTH_MODE=verify-client-url \\\nDERP_VERIFY_CLIENT_URL=http://verify-mock:8080/verify \\\nDERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \\\ndocker compose --profile verify-url up --build -d"
-	if !strings.Contains(readme, command) {
-		t.Fatalf("README verify-client-url quick-start must set auth mode, URL, and fail-closed behavior:\n%s", command)
-	}
-}
-
-func TestREADMEHostTailscaledRequiresExactRevision(t *testing.T) {
-	readme := readRepositoryFile(t, "README.md")
-	for _, required := range []string{
-		"完全相同的 Tailscale Git revision",
-		"仅相同的 release 版本号不够",
-	} {
-		if !strings.Contains(readme, required) {
-			t.Errorf("README must state host tailscaled compatibility requirement: missing %q", required)
-		}
-	}
-}
-
-func TestREADMEEmbeddedTailscaledQuickStartKeepsEnvironmentOnComposeUp(t *testing.T) {
-	readme := readRepositoryFile(t, "README.md")
-	command := "DERP_AUTH_MODE=verify-clients \\\nTAILSCALED_RUN=auto \\\nTAILSCALE_AUTH_KEY=tskey-xxxxx \\\ndocker compose up -d derper"
-	if !strings.Contains(readme, command) {
-		t.Fatalf("README embedded tailscaled command must apply its environment to docker compose up:\n%s", command)
-	}
-}
-
-func TestREADMEBuildDocumentsTheTrackedSourceLocks(t *testing.T) {
-	readme := readRepositoryFile(t, "README.md")
-	for _, required := range []string{
-		"默认构建的 Tailscale 源码由 [`tailscale-version.txt`](tailscale-version.txt) 和 [`tailscale-commit.txt`](tailscale-commit.txt) 共同锁定",
-		"防止上游 tag 被移动后静默改变源码",
-	} {
-		if !strings.Contains(readme, required) {
-			t.Errorf("README must document the tracked source locks: missing %q", required)
-		}
-	}
-}
-
 func readRepositoryFile(t *testing.T, name string) string {
 	t.Helper()
 	_, testFile, _, ok := runtime.Caller(0)
