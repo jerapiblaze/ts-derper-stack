@@ -23,13 +23,13 @@ The image is auto-updated every 28 days, or manually whenever the bundled versio
 It is recommended to use the images hosted on the GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/jerapiblannett/ts-derper-stack:latest
+docker pull jerapiblannett/ts-derper-stack:latest
 ```
 
 Image name:
 
 ```text
-ghcr.io/jerapiblannett/ts-derper-stack
+jerapiblannett/ts-derper-stack
 ```
 
 Common tags:
@@ -56,7 +56,7 @@ docker run -d \
 -p 3478:3478/udp \
 -v derper-data:/var/lib/derper \
 -v derper-certs:/var/cache/derper-certs \
-ghcr.io/jerapiblannett/ts-derper-stack:latest
+jerapiblannett/ts-derper-stack:latest
 ```
 
 ## Directory Structure
@@ -111,7 +111,7 @@ If you are using `docker build` instead of `buildx`, ensure that BuildKit is ena
 ### 1. Launching Locally with Custom Ports
 
 The root `docker-compose.yml` uses `3340/tcp` and `3478/udp` by default. This avoids conflicts with ports `80/443` on the host machine and allows for local smoke testing over plain HTTP.
-By default, the setup uses an image from the GitHub Container Registry: `ghcr.io/jerapiblannett/ts-derper-stack:latest`. ```bash
+By default, the setup uses an image from the GitHub Container Registry: `jerapiblannett/ts-derper-stack:latest`. ```bash
 docker compose pull derper
 docker compose up -d derper
 curl -i http://127.0.0.1:3340/generate_204
@@ -120,7 +120,7 @@ curl -i http://127.0.0.1:3340/generate_204
 If you only wish to pull the remote image without building it locally, you can simply use:
 
 ```bash
-docker pull ghcr.io/jerapiblannett/ts-derper-stack:latest
+docker pull jerapiblannett/ts-derper-stack:latest
 docker compose pull derper
 docker compose up -d derper
 ```
@@ -174,7 +174,7 @@ docker run --rm \
 -p 443:443/tcp \
 -p 80:80/tcp \
 -p 3478:3478/udp \
-ghcr.io/jerapiblannett/ts-derper-stack:latest
+jerapiblannett/ts-derper-stack:latest
 ```
 
 2. Reusing an existing `tailscaled` socket from the same Pod or host
@@ -192,7 +192,7 @@ docker run --rm \
 -p 80:80/tcp \
 -p 3478:3478/udp \
 -v /var/run/tailscale:/var/run/tailscale \
-ghcr.io/jerapiblannett/ts-derper-stack:latest
+jerapiblannett/ts-derper-stack:latest
 ```
 
 Reusing an external `When using `tailscaled` on the host machine or within the same Pod, the binary must have the **exact same Tailscale Git revision** as the `derper` binary inside the container image; simply matching the release version number is insufficient. Please verify that the Git revision in `/usr/local/share/tailscale.revision` (inside the image) matches the build revision of your external `tailscaled`. If you cannot confirm this, use the `tailscaled` binary embedded within the image.
@@ -263,7 +263,7 @@ docker run -d \
 -p 3478:3478/udp \
 -v derper-data:/var/lib/derper \
 -v derper-certs:/var/cache/derper-certs \
-ghcr.io/jerapiblannett/ts-derper-stack:latest
+jerapiblannett/ts-derper-stack:latest
 ```
 
 ## Docker Compose Usage
@@ -306,7 +306,7 @@ Example content:
 ```yaml
 services:
 derper:
-image: ghcr.io/jerapiblannett/ts-derper-stack:latest
+image: jerapiblannett/ts-derper-stack:latest
 container_name: ts-derper-ip-custom-port
 restart: unless-stopped
 environment:
@@ -347,7 +347,7 @@ Example content:
 ```yaml
 services:
 derper:
-image: ghcr.io/jerapiblannett/ts-derper-stack:latest
+image: jerapiblannett/ts-derper-stack:latest
 container_name: ts-derper-ip-verify-clients
 restart: unless-stopped
 environment:
@@ -392,7 +392,7 @@ Example configuration:
 ```yaml
 services:
 derper:
-image: ghcr.io/jerapiblannett/ts-derper-stack:latest
+image: jerapiblannett/ts-derper-stack:latest
 container_name: ts-derper-host-tailscaled
 restart: unless-stopped
 environment:
@@ -430,7 +430,7 @@ Notes:
 The workflow file is located at `.github/workflows/docker.yml`. Default behavior:
 
 - For Pull Requests (PRs) and manual triggers from non-default branches: the image is built but not pushed.
-- Pushes to the `main` branch or tags matching `v*` trigger a push to `ghcr.io/jerapiblannett/ts-derper-stack`. Manual runs will only trigger a release if `publish=true` is explicitly selected on the default branch. The release job utilizes the `release` environment; please configure protection rules—such as required reviewers—in your repository settings before using this for production releases.
+- Pushes to the `main` branch or tags matching `v*` trigger a push to `jerapiblannett/ts-derper-stack`. Manual runs will only trigger a release if `publish=true` is explicitly selected on the default branch. The release job utilizes the `release` environment; please configure protection rules—such as required reviewers—in your repository settings before using this for production releases.
 - If a Docker Hub repository name is configured, the image will also be pushed to Docker Hub.
 - When releasing from the default branch, an additional `latest` tag is pushed.
 - Upon pushing to Docker Hub, the repository's `README.md` is synchronized to the `Overview` section on Docker Hub.

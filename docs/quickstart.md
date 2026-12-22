@@ -21,7 +21,7 @@ Recommended `compose.yaml`:
 ```yaml
 services:
   derper:
-    image: ghcr.io/jerapiblannett/ts-derper-stack:latest
+    image: jerapiblannett/ts-derper-stack:latest
     platform: linux/arm64
     container_name: tailscale-derper
     restart: unless-stopped
