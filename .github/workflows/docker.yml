@@ -195,6 +195,8 @@ jobs:
 
           docker run --detach --name client-verify-smoke \
             --publish 127.0.0.1::8080 \
+            --env VERIFY_TS_FETCH_MODE=nodekeys \
+            --env VERIFY_LISTED_NODE_KEYS=nodekey:allowed \
             ts-derper-client-verify:ci
 
           endpoint="http://$(docker port client-verify-smoke 8080/tcp)"
@@ -220,6 +222,11 @@ jobs:
             --header 'Content-Type: application/json' \
             --data '{"NodePublic":"nodekey:smoke"}' \
             "${endpoint}/verify" | jq -e '.Allow == false' >/dev/null
+
+          curl --noproxy '*' --fail --silent --show-error \
+            --header 'Content-Type: application/json' \
+            --data '{"NodePublic":"nodekey:allowed"}' \
+            "${endpoint}/verify" | jq -e '.Allow == true' >/dev/null
 
       - name: Print smoke logs
         if: failure()
