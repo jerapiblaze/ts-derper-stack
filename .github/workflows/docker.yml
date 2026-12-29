@@ -64,11 +64,11 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.0.0
         with:
-          go-version-file: compose/verify-mock/go.mod
+          go-version-file: cmd/client-verify/go.mod
           cache: false
 
-      - name: Test verify mock
-        working-directory: compose/verify-mock
+      - name: Test client verify
+        working-directory: cmd/client-verify
         # The tests also verify README examples, which are not Go build inputs.
         run: go test -count=1 ./...
 
@@ -131,17 +131,17 @@ jobs:
           cache-from: type=gha,scope=runtime
           cache-to: type=gha,mode=max,scope=runtime
 
-      - name: Build verify mock image
+      - name: Build client verify image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.0.0
         with:
           context: .
-          target: verify-mock
+          target: client-verify
           platforms: linux/amd64
           load: true
           push: false
-          tags: ts-derper-verify-mock:ci
-          cache-from: type=gha,scope=verify-mock
-          cache-to: type=gha,mode=max,scope=verify-mock
+          tags: ts-derper-client-verify:ci
+          cache-from: type=gha,scope=client-verify
+          cache-to: type=gha,mode=max,scope=client-verify
 
       - name: Smoke test runtime target
         run: |
@@ -171,49 +171,65 @@ jobs:
           docker logs derper-smoke
           exit 1
 
-      - name: Smoke test verify mock target
+      - name: Smoke test verify-clients entrypoint wiring
         run: |
           set -Eeuo pipefail
 
-          docker run --detach --name verify-mock-smoke \
-            --publish 127.0.0.1::8080 \
-            ts-derper-verify-mock:ci
+          if docker run --rm \
+            --env DERP_AUTH_MODE=verify-clients \
+            --env TAILSCALED_RUN=false \
+            --env TAILSCALED_WAIT_TIMEOUT=1 \
+            --env TAILSCALED_SOCKET_PATH=/tmp/missing-tailscaled.sock \
+            ts-derper-stack:ci >verify-clients.log 2>&1; then
+            printf 'verify-clients unexpectedly started without an external tailscaled socket.\n' >&2
+            exit 1
+          fi
 
-          endpoint="http://$(docker port verify-mock-smoke 8080/tcp)"
+          grep -F 'external tailscaled socket was not found: /tmp/missing-tailscaled.sock' verify-clients.log >/dev/null
+
+      - name: Smoke test client verify target
+        run: |
+          set -Eeuo pipefail
+
+          docker run --detach --name client-verify-smoke \
+            --publish 127.0.0.1::8080 \
+            ts-derper-client-verify:ci
+
+          endpoint="http://$(docker port client-verify-smoke 8080/tcp)"
           for _ in {1..30}; do
             if curl --noproxy '*' --fail --silent --show-error "${endpoint}/healthz" >/dev/null; then
               break
             fi
 
-            if [[ "$(docker inspect --format '{{.State.Running}}' verify-mock-smoke)" != "true" ]]; then
-              docker logs verify-mock-smoke
+            if [[ "$(docker inspect --format '{{.State.Running}}' client-verify-smoke)" != "true" ]]; then
+              docker logs client-verify-smoke
               exit 1
             fi
             sleep 1
           done
 
           if ! curl --noproxy '*' --fail --silent --show-error "${endpoint}/healthz" >/dev/null; then
-            printf 'Verify mock smoke test did not become ready.\n' >&2
-            docker logs verify-mock-smoke
+            printf 'Client verify smoke test did not become ready.\n' >&2
+            docker logs client-verify-smoke
             exit 1
           fi
 
           curl --noproxy '*' --fail --silent --show-error \
             --header 'Content-Type: application/json' \
             --data '{"NodePublic":"nodekey:smoke"}' \
-            "${endpoint}/verify" | jq -e '.Allow == true' >/dev/null
+            "${endpoint}/verify" | jq -e '.Allow == false' >/dev/null
 
       - name: Print smoke logs
         if: failure()
         run: |
           docker logs derper-smoke || true
-          docker logs verify-mock-smoke || true
+          docker logs client-verify-smoke || true
 
       - name: Clean up smoke containers
         if: always()
         run: |
           docker rm --force derper-smoke || true
-          docker rm --force verify-mock-smoke || true
+          docker rm --force client-verify-smoke || true
 
   publish:
     name: Publish multi-arch image
@@ -232,6 +248,7 @@ jobs:
       TS_VERSION: ${{ needs.build.outputs.ts_version }}
       TS_COMMIT: ${{ needs.build.outputs.ts_commit }}
       DOCKERHUB_ENABLED: ${{ vars.DOCKERHUB_IMAGE != '' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+      DOCKERHUB_CLIENT_VERIFY_ENABLED: ${{ vars.DOCKERHUB_CLIENT_VERIFY_IMAGE != '' && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
@@ -282,6 +299,27 @@ jobs:
             org.opencontainers.image.tailscale.version=${{ env.TS_VERSION }}
             org.opencontainers.image.tailscale.revision=${{ env.TS_COMMIT }}
 
+      - name: Extract client verify Docker metadata
+        id: meta-client-verify
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.0.0
+        with:
+          images: |
+            ghcr.io/${{ github.repository_owner }}/ts-derper-client-verify
+            name=${{ vars.DOCKERHUB_CLIENT_VERIFY_IMAGE || 'docker.io/invalid/disabled' }},enable=${{ env.DOCKERHUB_CLIENT_VERIFY_ENABLED == 'true' }}
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=sha
+            type=raw,value=latest,enable=${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=raw,value=${{ env.TS_VERSION }},enable=${{ inputs.publish == true }}
+          labels: |
+            org.opencontainers.image.title=ts-derper-client-verify
+            org.opencontainers.image.description=Multi-arch Tailscale DERP client verification service.
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}#readme
+            org.opencontainers.image.version=${{ env.TS_VERSION }}
+
       - name: Build and push multi-arch image
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.0.0
         with:
@@ -296,6 +334,18 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=runtime
           cache-to: type=gha,mode=max,scope=runtime
+
+      - name: Build and push multi-arch client verify image
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.0.0
+        with:
+          context: .
+          target: client-verify
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta-client-verify.outputs.tags }}
+          labels: ${{ steps.meta-client-verify.outputs.labels }}
+          cache-from: type=gha,scope=client-verify
+          cache-to: type=gha,mode=max,scope=client-verify
 
       - name: Update Docker Hub description
         if: env.DOCKERHUB_ENABLED == 'true'

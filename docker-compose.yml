@@ -10,7 +10,7 @@ services:
       DERP_HTTP_PORT: ${DERP_HTTP_PORT:--1}
       DERP_STUN_PORT: ${DERP_STUN_PORT:-3478}
       DERP_AUTH_MODE: ${DERP_AUTH_MODE:-none}
-      DERP_VERIFY_CLIENT_URL: ${DERP_VERIFY_CLIENT_URL:-http://verify-mock:8080/verify}
+      DERP_VERIFY_CLIENT_URL: ${DERP_VERIFY_CLIENT_URL:-http://client-verify:8080/verify}
       DERP_VERIFY_CLIENT_URL_FAIL_OPEN: ${DERP_VERIFY_CLIENT_URL_FAIL_OPEN:-false}
       DERP_CERT_MODE: ${DERP_CERT_MODE:-letsencrypt}
       DERP_HOSTNAME: ${DERP_HOSTNAME:-}
@@ -36,16 +36,23 @@ services:
       retries: 5
       start_period: 20s
 
-  verify-mock:
+  client-verify:
     build:
       context: .
-      target: verify-mock
-    image: ${VERIFY_MOCK_IMAGE:-ts-derper-verify-mock:dev}
-    container_name: ts-derper-verify-mock
+      target: client-verify
+    image: ${CLIENT_VERIFY_IMAGE:-ts-derper-client-verify:dev}
+    container_name: ts-derper-client-verify
     restart: unless-stopped
     profiles: ["verify-url"]
     environment:
-      VERIFY_ALLOW_MODE: ${VERIFY_ALLOW_MODE:-allow-all}
-      VERIFY_ALLOWED_KEYS: ${VERIFY_ALLOWED_KEYS:-}
+      VERIFY_TS_FETCH_MODE: ${VERIFY_TS_FETCH_MODE:-none}
+      VERIFY_TS_APIKEYS: ${VERIFY_TS_APIKEYS:-}
+      VERIFY_LISTED_NODE_KEYS: ${VERIFY_LISTED_NODE_KEYS:-}
+      VERIFY_TS_FETCH_INTERVAL: ${VERIFY_TS_FETCH_INTERVAL:-5m}
+      VERIFY_PORT: ${VERIFY_PORT:-8080}
+      VERIFY_TS_API_ENDPOINT: ${VERIFY_TS_API_ENDPOINT:-}
+      DERP_TS_APIKEYS: ${DERP_TS_APIKEYS:-}
+      DERP_TS_FETCH_INTERVAL: ${DERP_TS_FETCH_INTERVAL:-5m}
+      DERP_TS_API_URL: ${DERP_TS_API_URL:-}
     expose:
       - "8080"

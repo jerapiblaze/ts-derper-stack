@@ -59,20 +59,20 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     && cp /tmp/tailscale.version /out/tailscale.version \
     && cp /tmp/tailscale.commit /out/tailscale.commit
 
-FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS verify-mock-builder
+FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS client-verify-builder
 
 ARG TARGETOS
 ARG TARGETARCH
 
-WORKDIR /src/compose/verify-mock
-COPY compose/verify-mock/go.mod ./go.mod
-COPY compose/verify-mock/main.go ./main.go
+WORKDIR /src/cmd/client-verify
+COPY cmd/client-verify/go.mod ./go.mod
+COPY cmd/client-verify/main.go ./main.go
 
 ENV CGO_ENABLED=0
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/verify-mock .
+    GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build -trimpath -ldflags="-s -w" -o /out/client-verify .
 
 FROM ${RUNTIME_IMAGE} AS runtime
 
@@ -102,14 +102,14 @@ EXPOSE 80/tcp 443/tcp 3478/udp
 ENTRYPOINT ["/usr/bin/tini", "--", "/opt/ts-derper/entrypoint.sh"]
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 CMD ["/opt/ts-derper/entrypoint.sh", "healthcheck"]
 
-FROM ${RUNTIME_IMAGE} AS verify-mock
+FROM ${RUNTIME_IMAGE} AS client-verify
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=verify-mock-builder /out/verify-mock /usr/local/bin/verify-mock
+COPY --from=client-verify-builder /out/client-verify /usr/local/bin/client-verify
 
 EXPOSE 8080/tcp
 
-ENTRYPOINT ["/usr/local/bin/verify-mock"]
+ENTRYPOINT ["/usr/local/bin/client-verify"]

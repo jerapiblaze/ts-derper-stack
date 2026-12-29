@@ -4,7 +4,8 @@
 
 A repository for building custom DERP relay images containing `tailscaled`, `tailscale`, and `derper`. It includes a local Docker Compose setup for debugging and a GitHub Actions workflow for multi-architecture image publishing.
 
-Too long? Use [Quick Start](docs/quickstart.md)
+Too long? Use [Quick Start](docs/quickstart.md) or the
+[Client Verify with Predefined API Keys](docs/client-verify-apikeys.md) guide.
 
 The image is auto-updated every 28 days, or manually whenever the bundled version has vulunbility, but there is no guarantee.
 
@@ -66,7 +67,7 @@ ghcr.io/jerapiblaze/ts-derper-stack:latest
 ├── .gitattributes
 ├── .github/workflows/docker.yml
 ├── .github/workflows/sync-tailscale-release.yml
-├── compose/verify-mock
+├── cmd/client-verify
 ├── docker-compose.build.yml
 ├── docker-compose.tls.yml
 ├── docker-compose.yml
@@ -145,16 +146,16 @@ docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d derper
 
 ### 2. Local Testing of `verify-client-url`
 
-The repository includes a mock verification service to facilitate debugging of the `DERPAdmitClientRequest` workflow. The debugging command must explicitly enable URL verification and be set to "fail-closed":
+The repository includes a verification service to resolve Tailscale node keys through API keys. The debugging command must explicitly enable URL verification and be set to "fail-closed":
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
-DERP_VERIFY_CLIENT_URL=http://verify-mock:8080/verify \
+DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
 docker compose --profile verify-url up --build -d
 ```
 
-The default setting is `VERIFY_ALLOW_MODE=allow-all`. You can override this mock behavior by using `VERIFY_ALLOW_MODE=deny-all` or `VERIFY_ALLOW_MODE=allow-listed` (with `VERIFY_ALLOWED_KEYS='nodekey:...'`).
+Set `DERP_TS_APIKEYS` to one or more read-enabled Tailscale API access tokens, separated by commas. Each token can list devices through `GET /api/v2/tailnet/-/devices`. The verifier refreshes node keys periodically using `DERP_TS_FETCH_INTERVAL` (default `5m`) and optionally uses `DERP_TS_API_URL` for a custom Tailscale API endpoint.
 
 ### 3. Enabling `verify-clients`
 
@@ -242,8 +243,9 @@ The table below describes the variables supported by the container entrypoint. A
 
 The root `docker-compose.yml` forwards the following variables: `DERP_PORT`, `DERP_ADDR`, `DERP_HTTP_PORT`, `DERP_STUN_PORT`, `DERP_AUTH_MODE`, `DERP_VERIFY_CLIENT_URL`, `DERP_VERIFY_CLIENT_URL_FAIL_OPEN`, `DERP_CERT_MODE`, `DERP_HOSTNAME`, `DERP_EXTRA_ARGS`, `DERP_HEALTHCHECK_URL`, `TAILSCALED_RUN`, `TAILSCALE_AUTH_KEY`, `TAILSCALE_LOGIN_SERVER`, `TAILSCALE_HOSTNAME`, `TAILSCALE_UP_EXTRA_ARGS`, and `TAILSCALED_EXTRA_ARGS`. - The base `docker-compose.yml` defaults to `DERP_PORT=3340` and `DERP_HTTP_PORT=-1`. The `docker-compose.tls.yml` override changes these to `DERP_PORT=443` and `DERP_HTTP_PORT=80`, and also sets a default HTTPS health check URL. When changing the primary port in the root `docker-compose.yml`, ensure you update `DERP_PORT`; do not rely solely on changing `DERP_ADDR`, as the container port mappings will otherwise remain tied to the original `DERP_PORT` value.
 - `HOST_DERP_TCP_PORT` and `HOST_STUN_PORT` control the host-side port mappings for the primary DERP port and STUN, respectively. The TLS override file additionally supports `HOST_HTTP_PORT`.
-- `DERPER_IMAGE` allows for overriding the DERP image, while `VERIFY_MOCK_IMAGE` overrides the verification mock image. When using `docker-compose.build.yml`, `TS_VERSION` and `TS_COMMIT` serve as a pair of one-time build overrides; if both are left blank, the `Dockerfile` will instead read values ​​from `tailscale-version.txt` and `tailscale-commit.txt`.
-- The `verify-url` profile passes `VERIFY_ALLOW_MODE` and `VERIFY_ALLOWED_KEYS` to the verification mock.
+- `DERPER_IMAGE` allows for overriding the DERP image, while `CLIENT_VERIFY_IMAGE` overrides the client verification service image. When using `docker-compose.build.yml`, `TS_VERSION` and `TS_COMMIT` serve as a pair of one-time build overrides; if both are left blank, the `Dockerfile` will instead read values ​​from `tailscale-version.txt` and `tailscale-commit.txt`.
+- The published client verification image is `ghcr.io/jerapiblaze/ts-derper-client-verify:latest`. When using `docker-compose.build.yml`, `TS_VERSION` and `TS_COMMIT` serve as a pair of one-time build overrides; if both are left blank, the `Dockerfile` will instead read values ​​from `tailscale-version.txt` and `tailscale-commit.txt`.
+- The `verify-url` profile passes `DERP_TS_APIKEYS`, `DERP_TS_FETCH_INTERVAL`, `DERP_TS_API_URL`, and `DERP_TS_PORT` to the verification service.
 - Variables such as `DERP_CONFIG_PATH`, `DERP_CERT_DIR`, `DERP_HOME`, mesh-related variables, as well as `TAILSCALED_SOCKET_PATH`, `TAILSCALED_STATE_DIR`, `TAILSCALED_TUN`, and `TAILSCALED_WAIT_TIMEOUT`, are not automatically forwarded by the root `docker-compose.yml`. If these variables are required, they must be explicitly added under `services.derper.environment` within your custom `docker-compose` override file. ## Deployment on Standard Ports
 
 For public network deployments, it is recommended to bind to standard ports and use a domain-based SSL/TLS certificate:
@@ -279,7 +281,7 @@ docker compose up -d derper
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
-DERP_VERIFY_CLIENT_URL=http://verify-mock:8080/verify \
+DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
 docker compose --profile verify-url up --build -d
 ```
