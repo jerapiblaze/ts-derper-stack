@@ -177,6 +177,8 @@ jobs:
 
           if docker run --rm \
             --env DERP_AUTH_MODE=verify-clients \
+            --env DERP_ADDR=:3340 \
+            --env DERP_HTTP_PORT=-1 \
             --env TAILSCALED_RUN=false \
             --env TAILSCALED_WAIT_TIMEOUT=1 \
             --env TAILSCALED_SOCKET_PATH=/tmp/missing-tailscaled.sock \
