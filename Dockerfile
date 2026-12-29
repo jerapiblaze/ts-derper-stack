@@ -105,7 +105,7 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 CMD ["/op
 FROM ${RUNTIME_IMAGE} AS client-verify
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=client-verify-builder /out/client-verify /usr/local/bin/client-verify

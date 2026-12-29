@@ -181,7 +181,7 @@ func fetchNodeKeys(nodeKeys map[string]string, apiKeys []string, prefilledNodeKe
 	interval, err := time.ParseDuration(strings.TrimSpace(fetchInterval))
 	if strings.TrimSpace(fetchInterval) == "" {
 		interval = defaultFetchInterval
-	} else if err != nil {
+	} else if err != nil || interval <= 0 {
 		log.Printf("Invalid fetch interval %q, defaulting to %s", fetchInterval, defaultFetchInterval)
 		interval = defaultFetchInterval
 	}
@@ -211,13 +211,13 @@ func fetchNodeKeys(nodeKeys map[string]string, apiKeys []string, prefilledNodeKe
 			}
 		}
 
+		addPrefilledNodeKeys(refreshed, prefilledNodeKeys)
 		nodeKeysMu.Lock()
 		clear(nodeKeys)
 		for nodekey, apikey := range refreshed {
 			nodeKeys[nodekey] = apikey
 		}
 		nodeKeysMu.Unlock()
-		addPrefilledNodeKeys(nodeKeys, prefilledNodeKeys)
 
 		<-ticker.C
 	}
