@@ -40,7 +40,7 @@ func main() {
 	// determine operate mode and fetch configuration from environment variables
 	operateMode := strings.TrimSpace(os.Getenv("VERIFY_TS_FETCH_MODE")) // either apikeys or nodekeys or none
 	if operateMode == "" {
-		operateMode = "none"
+		operateMode = "apikeys"
 	}
 	apiKeysValue := strings.TrimSpace(os.Getenv("VERIFY_TS_APIKEYS"))
 	if apiKeysValue == "" {
