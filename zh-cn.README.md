@@ -146,16 +146,17 @@ docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d derper
 
 ### 2. 本地测试 `verify-client-url`
 
-仓库自带一个验证服务，可通过 Tailscale API key 查询并刷新节点 key，以便联调 `DERPAdmitClientRequest` 流程。联调命令必须显式启用 URL 验证并设为 fail-closed：
+仓库自带一个验证服务，可通过 Tailscale API key 查询并刷新节点 key，以便联调 `DERPAdmitClientRequest` 流程。启动前，在 `.env` 中使用逗号分隔的 `DERP_TS_APIKEYS` 配置一个或多个具有读取权限的 Tailscale API access token。联调命令必须显式启用 URL 验证、选择 API key 获取模式并设为 fail-closed：
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
 DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
+VERIFY_TS_FETCH_MODE=apikeys \
 docker compose --profile verify-url up --build -d
 ```
 
-使用逗号分隔的 `DERP_TS_APIKEYS` 配置一个或多个具有读取权限的 Tailscale API access token。验证服务通过 `GET /api/v2/tailnet/-/devices` 列出设备并读取节点 key，默认每 `5m` 刷新，可通过 `DERP_TS_FETCH_INTERVAL` 修改，也可通过 `DERP_TS_API_URL` 指定自定义 API 地址。
+Compose 的 `VERIFY_TS_FETCH_MODE` 默认为 `none`，即使关闭 fail-open 也会允许所有客户端。验证服务通过 `GET /api/v2/tailnet/-/devices` 列出设备并读取节点 key，默认每 `5m` 刷新，可通过 `DERP_TS_FETCH_INTERVAL` 修改，也可通过 `DERP_TS_API_URL` 指定自定义 API 地址。
 
 ### 3. 启用 `verify-clients`
 

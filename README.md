@@ -146,16 +146,17 @@ docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d derper
 
 ### 2. Local Testing of `verify-client-url`
 
-The repository includes a verification service to resolve Tailscale node keys through API keys. The debugging command must explicitly enable URL verification and be set to "fail-closed":
+The repository includes a verification service to resolve Tailscale node keys through API keys. Before starting it, set `DERP_TS_APIKEYS` in `.env` to one or more read-enabled Tailscale API access tokens, separated by commas. The debugging command must explicitly enable URL verification, select API-key fetch mode, and be set to "fail-closed":
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
 DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
+VERIFY_TS_FETCH_MODE=apikeys \
 docker compose --profile verify-url up --build -d
 ```
 
-Set `DERP_TS_APIKEYS` to one or more read-enabled Tailscale API access tokens, separated by commas. Each token can list devices through `GET /api/v2/tailnet/-/devices`. The verifier refreshes node keys periodically using `DERP_TS_FETCH_INTERVAL` (default `5m`) and optionally uses `DERP_TS_API_URL` for a custom Tailscale API endpoint.
+Compose defaults `VERIFY_TS_FETCH_MODE` to `none`, which admits every client even when fail-open is disabled. Each token can list devices through `GET /api/v2/tailnet/-/devices`. The verifier refreshes node keys periodically using `DERP_TS_FETCH_INTERVAL` (default `5m`) and optionally uses `DERP_TS_API_URL` for a custom Tailscale API endpoint.
 
 ### 3. Enabling `verify-clients`
 
