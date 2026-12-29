@@ -4,6 +4,9 @@
 
 用于统一构建 `tailscaled`、`tailscale`、`derper` 的自定义 DERP 中继镜像仓库，内置本地 Compose 联调和 GitHub Actions 多架构发布。
 
+快速开始：[Quick Start](docs/quickstart.md)，或使用
+[预定义 API Key 的 Client Verify](docs/client-verify-apikeys.md)。
+
 ## 功能概览
 
 - 基于同一 Tailscale Git revision 编译 `tailscaled`、`tailscale`、`derper`，满足 `--verify-clients` 的同 revision 约束。
@@ -62,7 +65,7 @@ docker run -d \
 ├── .gitattributes
 ├── .github/workflows/docker.yml
 ├── .github/workflows/sync-tailscale-release.yml
-├── compose/verify-mock
+├── cmd/client-verify
 ├── docker-compose.build.yml
 ├── docker-compose.tls.yml
 ├── docker-compose.yml
@@ -143,16 +146,17 @@ docker compose -f docker-compose.yml -f docker-compose.tls.yml up -d derper
 
 ### 2. 本地测试 `verify-client-url`
 
-仓库自带一个验证 mock 服务，便于联调 `DERPAdmitClientRequest` 流程。联调命令必须显式启用 URL 验证并设为 fail-closed：
+仓库自带一个验证服务，可通过 Tailscale API key 查询并刷新节点 key，以便联调 `DERPAdmitClientRequest` 流程。启动前，在 `.env` 中使用逗号分隔的 `DERP_TS_APIKEYS` 配置一个或多个具有读取权限的 Tailscale API access token。联调命令必须显式启用 URL 验证、选择 API key 获取模式并设为 fail-closed：
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
-DERP_VERIFY_CLIENT_URL=http://verify-mock:8080/verify \
+DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
+VERIFY_TS_FETCH_MODE=apikeys \
 docker compose --profile verify-url up --build -d
 ```
 
-默认 `VERIFY_ALLOW_MODE=allow-all`。可用 `VERIFY_ALLOW_MODE=deny-all` 或 `VERIFY_ALLOW_MODE=allow-listed VERIFY_ALLOWED_KEYS='nodekey:...'` 覆盖 mock 行为。
+Compose 的 `VERIFY_TS_FETCH_MODE` 默认为 `none`，即使关闭 fail-open 也会允许所有客户端。验证服务通过 `GET /api/v2/tailnet/-/devices` 列出设备并读取节点 key，默认每 `5m` 刷新，可通过 `DERP_TS_FETCH_INTERVAL` 修改，也可通过 `DERP_TS_API_URL` 指定自定义 API 地址。
 
 ### 3. 启用 `verify-clients`
 
@@ -242,8 +246,9 @@ docker run --rm \
 
 - 基础 Compose 的默认值为 `DERP_PORT=3340`、`DERP_HTTP_PORT=-1`；`docker-compose.tls.yml` 覆盖为 `DERP_PORT=443`、`DERP_HTTP_PORT=80`，并默认设置 HTTPS 健康检查 URL。修改根 Compose 的主端口时设置 `DERP_PORT`，不要只改 `DERP_ADDR`，否则容器端口映射仍会跟随旧的 `DERP_PORT`。
 - `HOST_DERP_TCP_PORT` 和 `HOST_STUN_PORT` 控制主端口与 STUN 的宿主机映射；TLS 覆盖文件额外支持 `HOST_HTTP_PORT`。
-- `DERPER_IMAGE` 覆盖 DERP 镜像，`VERIFY_MOCK_IMAGE` 覆盖验证 mock 镜像。叠加 `docker-compose.build.yml` 时，`TS_VERSION` 和 `TS_COMMIT` 是成对的一次性构建覆盖；两者都留空时 Dockerfile 读取 `tailscale-version.txt` 与 `tailscale-commit.txt`。
-- `verify-url` profile 将 `VERIFY_ALLOW_MODE` 与 `VERIFY_ALLOWED_KEYS` 转发给验证 mock。
+- `DERPER_IMAGE` 覆盖 DERP 镜像，`CLIENT_VERIFY_IMAGE` 覆盖客户端验证服务镜像。叠加 `docker-compose.build.yml` 时，`TS_VERSION` 和 `TS_COMMIT` 是成对的一次性构建覆盖；两者都留空时 Dockerfile 读取 `tailscale-version.txt` 与 `tailscale-commit.txt`。
+- 已发布的客户端验证镜像为 `ghcr.io/jerapiblaze/ts-derper-client-verify:latest`。叠加 `docker-compose.build.yml` 时，`TS_VERSION` 和 `TS_COMMIT` 是成对的一次性构建覆盖；两者都留空时 Dockerfile 读取 `tailscale-version.txt` 与 `tailscale-commit.txt`。
+- `verify-url` profile 将 `DERP_TS_APIKEYS`、`DERP_TS_FETCH_INTERVAL`、`DERP_TS_API_URL` 与 `DERP_TS_PORT` 转发给验证服务。
 - `DERP_CONFIG_PATH`、`DERP_CERT_DIR`、`DERP_HOME`、网格相关变量以及 `TAILSCALED_SOCKET_PATH`、`TAILSCALED_STATE_DIR`、`TAILSCALED_TUN`、`TAILSCALED_WAIT_TIMEOUT` 没有由根 Compose 转发。需要这些变量时，在自定义 Compose 覆盖文件的 `services.derper.environment` 中显式添加。
 
 ## 标准端口部署
@@ -281,7 +286,7 @@ docker compose up -d derper
 
 ```bash
 DERP_AUTH_MODE=verify-client-url \
-DERP_VERIFY_CLIENT_URL=http://verify-mock:8080/verify \
+DERP_VERIFY_CLIENT_URL=http://client-verify:8080/verify \
 DERP_VERIFY_CLIENT_URL_FAIL_OPEN=false \
 docker compose --profile verify-url up --build -d
 ```
