@@ -6,7 +6,7 @@ GitHub Actions workflows for multi-architecture image publishing.
 
 ## Documentation
 
-- [Quick Start](docs/quickstart.md) - launch the published image locally
+- [Quick Start](docs/quickstart.md) - launch the published image with Docker Compose
 - [Deployment](docs/deployment.md) - standard ports, TLS, Compose, and IP-only examples
 - [Configuration](docs/configuration.md) - environment and Compose variables
 - [Client Verify with Predefined API Keys](docs/client-verify-apikeys.md) - API-key allowlist setup

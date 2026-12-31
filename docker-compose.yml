@@ -1,6 +1,6 @@
 services:
   derper:
-    image: ${DERPER_IMAGE:-ghcr.io/pililink/ts-derper-stack:latest}
+    image: ${DERPER_IMAGE:-ghcr.io/jerapiblaze/ts-derper-stack:latest}
     container_name: ts-derper
     restart: unless-stopped
     environment:
