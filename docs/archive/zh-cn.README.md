@@ -1,11 +1,13 @@
 # ts-derper-stack
 
-[English](README.md)
+> **Archived:** This Chinese README is retained as historical reference. It is no longer maintained and may contain outdated commands or image names.
+
+[English](../../README.md)
 
 用于统一构建 `tailscaled`、`tailscale`、`derper` 的自定义 DERP 中继镜像仓库，内置本地 Compose 联调和 GitHub Actions 多架构发布。
 
-快速开始：[Quick Start](docs/quickstart.md)，或使用
-[预定义 API Key 的 Client Verify](docs/client-verify-apikeys.md)。
+快速开始：[Quick Start](../quickstart.md)，或使用
+[预定义 API Key 的 Client Verify](../client-verify-apikeys.md)。
 
 ## 功能概览
 
@@ -36,7 +38,7 @@ ghcr.io/pililink/ts-derper-stack
 | 标签 | 说明 |
 | --- | --- |
 | `latest` | 默认分支最新成功构建的镜像。 |
-| `vX.Y.Z` | 对应上游 Tailscale release；仅同步发布或默认分支手动选择 `publish=true` 时写入。构建默认版本由 [`tailscale-version.txt`](tailscale-version.txt) 决定。 |
+| `vX.Y.Z` | 对应上游 Tailscale release；仅同步发布或默认分支手动选择 `publish=true` 时写入。构建默认版本由 [`tailscale-version.txt`](../../tailscale-version.txt) 决定。 |
 | `main` | 默认分支构建结果。 |
 | `sha-*` | 对应 Git 提交的可追踪构建结果。 |
 
@@ -93,7 +95,7 @@ docker run -d \
 docker buildx build --load --target runtime -t ts-derper-stack:test .
 ```
 
-默认构建的 Tailscale 源码由 [`tailscale-version.txt`](tailscale-version.txt) 和 [`tailscale-commit.txt`](tailscale-commit.txt) 共同锁定：构建会校验 release tag 最终解析到该 commit，防止上游 tag 被移动后静默改变源码。镜像内分别记录 `/usr/local/share/tailscale.version`、`/usr/local/share/tailscale.revision` 和 `/usr/local/share/tailscale.commit`。
+默认构建的 Tailscale 源码由 [`tailscale-version.txt`](../../tailscale-version.txt) 和 [`tailscale-commit.txt`](../../tailscale-commit.txt) 共同锁定：构建会校验 release tag 最终解析到该 commit，防止上游 tag 被移动后静默改变源码。镜像内分别记录 `/usr/local/share/tailscale.version`、`/usr/local/share/tailscale.revision` 和 `/usr/local/share/tailscale.commit`。
 
 需要临时测试其他上游 release 时，必须成对传入版本和已解析的 40 位 Git commit，例如：
 
@@ -306,7 +308,7 @@ docker compose up -d derper
 
 如果你没有域名，只想先用公网 IP 加自定义端口跑一个 DERP，可以直接参考：
 
-- [examples/docker-compose.ip-custom-port.yml](examples/docker-compose.ip-custom-port.yml)
+- [examples/docker-compose.ip-custom-port.yml](../../examples/docker-compose.ip-custom-port.yml)
 
 示例内容：
 
@@ -349,7 +351,7 @@ docker compose -f examples/docker-compose.ip-custom-port.yml up -d
 
 如果你要纯 IP 部署，同时启用 `verify-clients`，可以参考：
 
-- [examples/docker-compose.ip-custom-port-verify-clients.yml](examples/docker-compose.ip-custom-port-verify-clients.yml)
+- [examples/docker-compose.ip-custom-port-verify-clients.yml](../../examples/docker-compose.ip-custom-port-verify-clients.yml)
 
 示例内容：
 
@@ -397,7 +399,7 @@ docker compose -f examples/docker-compose.ip-custom-port-verify-clients.yml up -
 
 如果宿主机已经在运行 `tailscaled`，并且你希望 `derper` 直接复用宿主机的 LocalAPI socket，可以参考：
 
-- [examples/docker-compose.host-tailscaled.yml](examples/docker-compose.host-tailscaled.yml)
+- [examples/docker-compose.host-tailscaled.yml](../../examples/docker-compose.host-tailscaled.yml)
 
 示例内容：
 
